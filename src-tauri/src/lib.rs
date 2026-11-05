@@ -281,8 +281,17 @@ fn is_hidden(name: &str) -> bool {
     name.starts_with('.')
 }
 
-/// Builds the tree of a directory, keeping only markdown files and the
-/// directories that (transitively) contain at least one of them.
+/// Whether a directory shows nothing at all: just created, or holding only
+/// hidden files like the `.DS_Store` Finder leaves behind.
+fn is_empty_dir(dir: &Path) -> bool {
+    fs::read_dir(dir).is_ok_and(|mut entries| {
+        entries.all(|e| e.is_ok_and(|e| is_hidden(&e.file_name().to_string_lossy())))
+    })
+}
+
+/// Builds the tree of a directory, keeping only markdown files, the directories
+/// that (transitively) contain at least one of them, and empty directories, so a
+/// folder just created stays in sight. A folder of other files (code, images) is left out.
 fn build_tree(dir: &Path, depth: usize) -> Vec<FileNode> {
     if depth > MAX_DEPTH {
         return Vec::new();
@@ -309,7 +318,7 @@ fn build_tree(dir: &Path, depth: usize) -> Vec<FileNode> {
                 continue;
             }
             let children = build_tree(&path, depth + 1);
-            if !children.is_empty() {
+            if !children.is_empty() || is_empty_dir(&path) {
                 dirs.push(FileNode {
                     name,
                     path: path.to_string_lossy().into_owned(),
@@ -1081,6 +1090,27 @@ mod tests {
 
     fn temp_dir() -> tempfile::TempDir {
         tempfile::tempdir().unwrap()
+    }
+
+    #[test]
+    fn tree_keeps_empty_folders_but_not_folders_of_other_files() {
+        let dir = temp_dir();
+        let root = dir.path();
+        for folder in ["new", "finder", "nested/inner", "notes", "images", "node_modules/empty"] {
+            fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        fs::write(root.join("finder/.DS_Store"), "").unwrap();
+        fs::write(root.join("notes/a.md"), "").unwrap();
+        fs::write(root.join("images/a.png"), "").unwrap();
+
+        let tree = build_tree(root, 0);
+        let names: Vec<&str> = tree.iter().map(|n| n.name.as_str()).collect();
+        assert_eq!(names, ["finder", "nested", "new", "notes"]);
+
+        let children = |name: &str| tree.iter().find(|n| n.name == name).unwrap().children.as_ref().unwrap();
+        assert!(children("new").is_empty());
+        assert!(children("finder").is_empty());
+        assert_eq!(children("nested")[0].name, "inner");
     }
 
     #[test]

@@ -9,6 +9,10 @@ GitHub and on the website's changelog page.
 
 ## [Unreleased]
 
+### Fixed
+
+- A **new folder** no longer disappears from the sidebar because it has nothing in it yet: empty folders now show, in a fainter color.
+
 ## [0.22.1] - 2026-10-09
 
 ### Changed

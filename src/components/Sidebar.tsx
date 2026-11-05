@@ -284,7 +284,7 @@ export default function Sidebar(props: SidebarProps) {
               />
             ) : (
               <button
-                className="tree-row dir"
+                className={`tree-row dir ${firstFile(node.children ?? []) ? "" : "empty"}`}
                 style={{ paddingLeft: 10 + depth * 14 }}
                 onClick={() => toggle(node.path)}
                 onContextMenu={(e) => openMenu(e, node)}

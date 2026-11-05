@@ -471,6 +471,11 @@ body.resizing .resizer {
 .tree-row.dir .name {
   font-weight: 500;
 }
+/* A folder with no notes in it: there, but with nothing to open. */
+.tree-row.dir.empty .icon,
+.tree-row.dir.empty .name {
+  color: var(--text-faint);
+}
 .tree-row .chevron {
   flex: none;
   color: var(--text-faint);
