@@ -9,6 +9,8 @@ GitHub and on the website's changelog page.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-17
+
 ### Added
 
 - **Wrap or scroll, per code block.** A button next to a code block's language, in the preview, wraps its long lines or keeps them whole and scrolls the block sideways. Each block follows **Wrap long lines** (`⌥Z`) until you click its button.
