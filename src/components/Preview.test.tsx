@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
-import { previewLineAt, previewScrollTopFor, previewTopLine } from "./Preview";
+import { CodeBlock, previewLineAt, previewScrollTopFor, previewTopLine } from "./Preview";
 
 /**
  * A preview whose blocks sit at fixed positions in its content (happy-dom
@@ -71,5 +73,26 @@ describe("preview scroll positions", () => {
     const el = page();
     el.scrollTop = 120;
     expect(previewTopLine(el)).toBe(5);
+  });
+});
+
+describe("code block", () => {
+  it("wraps as the page does until its button is clicked", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    act(() => root.render(<CodeBlock language="json">{"{}"}</CodeBlock>));
+    const block = host.querySelector(".code-block")!;
+    const button = host.querySelector<HTMLButtonElement>("[aria-pressed]")!;
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(block.classList.contains("unwrapped")).toBe(false);
+
+    act(() => button.click());
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(block.classList.contains("unwrapped")).toBe(true);
+
+    act(() => button.click());
+    expect(block.classList.contains("wrapped")).toBe(true);
+    act(() => root.unmount());
   });
 });

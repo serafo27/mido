@@ -1,6 +1,8 @@
 import {
   Component,
+  createContext,
   memo,
+  useContext,
   useDeferredValue,
   useEffect,
   useLayoutEffect,
@@ -14,7 +16,7 @@ import {
 import type { Components } from "react-markdown";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
-import { Check, Copy, ImageOff } from "lucide-react";
+import { Check, Copy, ImageOff, TextWrap } from "lucide-react";
 import { decodeLink, dirname, isMarkdown, resolve, splitLink } from "../lib/paths";
 import {
   CLOBBER_PREFIX,
@@ -65,6 +67,9 @@ interface PreviewProps {
   /** Images from the web to load. */
   remoteImages?: RemoteImages;
 }
+
+/** Whether the page wraps long lines: what each code block does until its own button says otherwise. */
+const PageWrap = createContext(true);
 
 const EXTERNAL = /^[a-z][a-z0-9+.-]*:/i;
 
@@ -456,7 +461,9 @@ export default function Preview(props: PreviewProps) {
             </dl>
           )}
           <RenderBoundary source={deferred}>
-            <RenderedMarkdown source={deferred} components={components} renderer={renderer} highlighting={highlighting} />
+            <PageWrap value={wrap}>
+              <RenderedMarkdown source={deferred} components={components} renderer={renderer} highlighting={highlighting} />
+            </PageWrap>
           </RenderBoundary>
         </article>
       </div>
@@ -588,9 +595,14 @@ function MermaidBlock({ code, line, offset }: { code: string; line?: number; off
   );
 }
 
-function CodeBlock({ language, children, ...rest }: { language?: string; children: ReactNode }) {
+export function CodeBlock({ language, children, ...rest }: { language?: string; children: ReactNode }) {
   const ref = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
+  const pageWrap = useContext(PageWrap);
+  // This block's own choice; null follows the page, and changing the page's setting goes back to it.
+  const [ownWrap, setOwnWrap] = useState<boolean | null>(null);
+  useEffect(() => setOwnWrap(null), [pageWrap]);
+  const wrapped = ownWrap ?? pageWrap;
 
   const copy = async () => {
     const text = ref.current?.innerText ?? "";
@@ -604,10 +616,21 @@ function CodeBlock({ language, children, ...rest }: { language?: string; childre
   };
 
   return (
-    <div className={`code-block ${language ? "has-lang" : ""}`}>
+    <div
+      className={`code-block ${language ? "has-lang" : ""} ${ownWrap === null ? "" : ownWrap ? "wrapped" : "unwrapped"}`}
+    >
       <div className="code-meta">
         {language && <span className="code-lang">{language}</span>}
-        <button className="code-copy" onClick={copy} title="Copy code">
+        <button
+          className="code-button"
+          onClick={() => setOwnWrap(!wrapped)}
+          title={wrapped ? "Don't wrap long lines" : "Wrap long lines"}
+          aria-label="Wrap long lines"
+          aria-pressed={wrapped}
+        >
+          <TextWrap size={13} />
+        </button>
+        <button className="code-button" onClick={copy} title="Copy code">
           {copied ? <Check size={13} /> : <Copy size={13} />}
         </button>
       </div>

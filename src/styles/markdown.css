@@ -218,9 +218,9 @@
   line-height: 1.62;
   tab-size: 4;
 }
-/* Keep code clear of the language label in the top-right corner. */
+/* Keep code clear of the language label and the buttons in the top-right corner. */
 .markdown .code-block.has-lang pre {
-  padding-right: 64px;
+  padding-right: 112px;
 }
 .markdown .code-block pre code {
   font-size: 0.95em;
@@ -242,9 +242,8 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-faint);
-  transition: opacity 0.15s;
 }
-.code-copy {
+.code-button {
   width: 26px;
   height: 26px;
   display: grid;
@@ -256,13 +255,12 @@
   opacity: 0;
   transition: opacity 0.15s, color 0.15s;
 }
-.code-block:hover .code-copy {
+.code-block:hover .code-button,
+.code-button:focus-visible {
   opacity: 1;
 }
-.code-block:hover .code-lang {
-  opacity: 0;
-}
-.code-copy:hover {
+.code-button:hover,
+.code-button[aria-pressed="true"] {
   color: var(--accent);
 }
 
@@ -1031,6 +1029,20 @@
 }
 .markdown.nowrap .katex-display {
   overflow: visible;
+}
+/* A code block whose own button says otherwise than the page. */
+.markdown .code-block.wrapped {
+  width: auto;
+}
+.markdown .code-block.wrapped pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.markdown .code-block.unwrapped pre {
+  white-space: pre;
+  word-break: normal;
+  overflow-wrap: normal;
+  overflow-x: auto;
 }
 /* Keep a margin after the widest block when scrolled to the far right. */
 .markdown.nowrap::after {
